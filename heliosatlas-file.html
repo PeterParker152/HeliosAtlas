@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="description" content="An interactive 3D journey through our Solar System.">
+  <title>HeliosAtlas — An Interactive Solar System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&display=swap');
+:root{--bg:#050814;--panel:#0b1020;--ink:#f0f1f5;--muted:#8b93a8;--line:rgba(190,202,231,.13);--cyan:#8de5e8;--mono:"DM Mono",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,sans-serif;min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:radial-gradient(ellipse at 50% 30%,#111a35 0,#080d1d 48%,#050814 100%)}
+.backdrop-grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.13;background-image:linear-gradient(rgba(145,169,215,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(145,169,215,.09) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.topbar{height:76px;padding:0 clamp(22px,5vw,76px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:15px;letter-spacing:.13em}.brand-mark{color:var(--cyan);font-size:19px;margin-right:9px}.brand-dot{color:var(--cyan)}
+.top-meta,.eyebrow,.view-tag,.scale-note,.canvas-hint,.panel-topline,.fact span,.panel-footer,.transport-copy span,.speed-control label,.text-button,.strip-heading,.footer{font:9px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.top-meta{display:flex;align-items:center;gap:12px}.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8ce2ba;box-shadow:0 0 12px #8ce2ba}
+.meta-divider{color:#4b5570}.icon-button{width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:transparent;color:#c8d1e6;cursor:pointer}
+main{width:min(1320px,calc(100% - 48px));margin:auto}.intro{padding:48px 0 28px;max-width:600px}.eyebrow{color:var(--cyan);margin-bottom:17px}.eyebrow span{color:#5e6b85}
+h1{font-size:clamp(42px,6vw,72px);line-height:.99;letter-spacing:-.075em;margin:0 0 17px;font-weight:600}h1 em,.help-modal h2 em{font-family:"Playfair Display",Georgia,serif;font-weight:500;color:#b4c5de}
+.intro>p:last-child{max-width:460px;color:#a3abc0;font-size:13px;line-height:1.8;margin:0}
+.universe-shell{height:clamp(430px,54vw,650px);min-height:430px;display:grid;grid-template-columns:minmax(0,1fr) 290px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(14,22,43,.78),rgba(6,10,23,.9));box-shadow:0 25px 100px #0005;position:relative;overflow:hidden}
+.canvas-wrap{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none}.canvas-wrap canvas{display:block;width:100%;height:100%;outline:none;cursor:grab}.canvas-wrap canvas:active{cursor:grabbing}
+.canvas-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(3,6,16,.45) 100%);z-index:1}
+.view-tag{position:absolute;top:22px;left:24px;z-index:2;display:flex;align-items:center;gap:9px}.view-tag>span:last-child{margin-left:8px;color:#66738f}
+.scale-note{position:absolute;top:22px;right:22px;z-index:2;font-size:8px}.canvas-hint{position:absolute;bottom:19px;left:24px;z-index:2;font-size:8px}.canvas-hint span{color:var(--cyan);padding:0 5px}
+.loading{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:12px;background:#070b19;color:#b7c2d8;font:10px var(--mono);letter-spacing:.12em;transition:opacity .5s}.loading.hidden{opacity:0;pointer-events:none}.loader{width:16px;height:16px;border:1px solid #60718e;border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.planet-tooltip{position:absolute;z-index:4;pointer-events:none;background:#111a2b;border:1px solid #64738b;padding:7px 10px;font:9px var(--mono);letter-spacing:.1em;color:#e8efff}
+.info-panel{border-left:1px solid var(--line);background:linear-gradient(160deg,rgba(15,23,43,.96),rgba(8,13,27,.98));padding:24px 22px;display:flex;flex-direction:column;min-width:0}
+.panel-topline{display:flex;justify-content:space-between;align-items:center;font-size:8px}.status-chip{border:1px solid rgba(141,229,232,.25);color:var(--cyan);padding:5px 7px;font-size:7px}
+.planet-heading{display:flex;align-items:center;gap:14px;margin:43px 0 17px}.planet-symbol{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;color:#f7d89a;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.planet-kicker{font:8px var(--mono);letter-spacing:.16em;color:var(--cyan);margin-bottom:6px}.planet-heading h2{font-size:28px;letter-spacing:-.06em;margin:0;font-weight:600}
+.planet-description{color:#a5aec2;font-size:11px;line-height:1.85;min-height:80px;margin:0 0 25px}
+.fact-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}.fact{padding:14px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}.fact span{display:block;font-size:7px;margin-bottom:8px}.fact strong{font-size:10px;font-weight:600;white-space:normal}
+.panel-footer{margin-top:auto;padding-top:18px;display:flex;justify-content:space-between;gap:8px;font-size:7px}.panel-footer span:last-child{color:#596681}
+.control-dock{min-height:83px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-top:0;padding:15px 22px;background:rgba(8,13,27,.86)}
+.transport{display:flex;align-items:center;gap:13px}.play-button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(141,229,232,.45);background:rgba(141,229,232,.1);color:var(--cyan);font-size:14px;cursor:pointer}.transport-copy{display:flex;flex-direction:column;gap:5px}.transport-copy strong{font:9px var(--mono);letter-spacing:.1em}.transport-copy span{font-size:7px}
+.speed-control{margin-left:27px;width:190px}.speed-control label{display:flex;justify-content:space-between;font-size:8px;margin-bottom:10px}.speed-control label strong{color:var(--cyan);font-weight:400}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--cyan),#35415e);outline:none;border-radius:3px}input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:#d5ffff;border:2px solid #4a9299;cursor:pointer}
+.dock-actions{display:flex;align-items:center;gap:22px}.text-button{border:0;background:none;cursor:pointer;padding:8px 0;font-size:8px;white-space:nowrap}.text-button.active{color:#dce5f6}.toggle-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#58627a;margin-right:7px;vertical-align:1px}.text-button.active .toggle-dot{background:var(--cyan);box-shadow:0 0 8px #8de5e8}
+.planet-strip{padding:31px 0 25px}.strip-heading{display:flex;justify-content:space-between;margin-bottom:17px;font-size:8px}.planet-list{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}.planet-choice{display:flex;align-items:center;gap:9px;padding:12px 10px;border:1px solid var(--line);background:rgba(12,18,34,.55);color:#aab3c8;font:10px Manrope,sans-serif;cursor:pointer;transition:.2s}.planet-choice:hover,.planet-choice.selected{border-color:rgba(141,229,232,.5);background:rgba(141,229,232,.08);color:#f1f5ff}.choice-dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}.sun-dot{background:#ffc96c;color:#ffc96c}.mercury-dot{background:#8d8a85;color:#8d8a85}.venus-dot{background:#d9ae70;color:#d9ae70}.earth-dot{background:#4c9bd5;color:#4c9bd5}.mars-dot{background:#d76d50;color:#d76d50}.jupiter-dot{background:#c99b70;color:#c99b70}.saturn-dot{background:#ddc58f;color:#ddc58f}.uranus-dot{background:#8bd8d5;color:#8bd8d5}.neptune-dot{background:#547fe4;color:#547fe4}
+.footer{min-height:58px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:7px;color:#64708a}
+.modal-backdrop{position:fixed;inset:0;z-index:20;background:#02040bd9;display:grid;place-items:center;padding:20px}.modal-backdrop[hidden]{display:none}.help-modal{width:min(480px,100%);padding:35px;background:#0d1427;border:1px solid #34405b;position:relative;box-shadow:0 30px 100px #0009}.modal-close{position:absolute;right:18px;top:14px;background:none;border:0;color:#aab5cb;font-size:25px;cursor:pointer}.help-modal h2{font-size:36px;line-height:1.1;letter-spacing:-.06em;margin:0 0 25px}.help-modal ul{list-style:none;padding:0;margin:0}.help-modal li{display:flex;gap:17px;padding:14px 0;border-top:1px solid var(--line)}.help-modal li>span{font:9px var(--mono);color:var(--cyan);padding-top:3px}.help-modal li strong{font-size:12px}.help-modal li p{font-size:10px;color:var(--muted);margin:5px 0 0}
+@media(max-width:950px){.universe-shell{grid-template-columns:minmax(0,1fr) 250px}.info-panel{padding:20px 16px}.planet-list{grid-template-columns:repeat(5,1fr)}.dock-actions{gap:13px}}
+@media(max-width:700px){main{width:calc(100% - 28px)}.topbar{padding:0 16px;height:64px}.top-meta{font-size:7px}.intro{padding:38px 0 23px}.universe-shell{height:auto;min-height:0;grid-template-columns:1fr}.canvas-wrap{height:440px}.info-panel{border-left:0;border-top:1px solid var(--line);padding:19px}.planet-heading{margin:20px 0 12px}.planet-description{min-height:0;margin-bottom:16px}.fact-grid{grid-template-columns:repeat(4,1fr)}.panel-footer{margin-top:15px}.control-dock{align-items:flex-start;flex-direction:column;gap:18px;padding:16px}.dock-actions{width:100%;justify-content:space-between}.speed-control{width:min(190px,35vw);margin-left:12px}.planet-list{grid-template-columns:repeat(3,1fr)}.footer{gap:12px;flex-wrap:wrap;padding:15px 0}.footer span:nth-child(2){display:none}}
+@media(max-width:420px){.canvas-wrap{height:360px}.scale-note{font-size:6px;right:10px}.view-tag{left:12px}.canvas-hint{left:12px;font-size:7px}.planet-list{gap:5px}.planet-choice{padding:10px 7px;font-size:9px}.fact-grid{grid-template-columns:repeat(2,1fr)}.top-meta{letter-spacing:.04em}.meta-divider{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+  
+/* Solar Guide assistant */
+.ask-button{border:1px solid rgba(141,229,232,.45);background:rgba(141,229,232,.09);color:var(--cyan);padding:10px 15px;font:9px var(--mono);letter-spacing:.08em;cursor:pointer;white-space:nowrap;transition:.2s}.ask-button:hover{background:rgba(141,229,232,.17);border-color:var(--cyan)}
+.ai-backdrop{position:fixed;inset:0;z-index:40;background:#02040bdc;display:grid;place-items:center;padding:16px}.ai-backdrop[hidden]{display:none}.ai-window{width:min(560px,100%);height:min(690px,calc(100vh - 32px));background:#0b1224;border:1px solid #34415d;box-shadow:0 28px 100px #000b;display:flex;flex-direction:column;overflow:hidden}.ai-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}.ai-brand{display:flex;align-items:center;gap:11px}.ai-orb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#06101a;background:radial-gradient(circle at 35% 30%,#eaffff,#8de5e8 50%,#397d94);box-shadow:0 0 22px #8de5e855;font-size:17px}.ai-brand strong{display:block;font-size:12px;letter-spacing:.04em}.ai-brand small{display:block;color:var(--muted);font:8px var(--mono);margin-top:4px;letter-spacing:.1em}.ai-close{background:none;border:0;color:#aeb9ce;font-size:25px;cursor:pointer}.ai-messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:13px}.ai-msg{max-width:88%;padding:12px 14px;font-size:11px;line-height:1.75;white-space:pre-wrap}.ai-msg.bot{align-self:flex-start;background:#131e34;border:1px solid #273550;color:#dce5f4;border-radius:3px 12px 12px 12px}.ai-msg.user{align-self:flex-end;background:rgba(141,229,232,.12);border:1px solid rgba(141,229,232,.28);color:#e8ffff;border-radius:12px 3px 12px 12px}.ai-suggestions{padding:0 18px 13px;display:flex;gap:7px;flex-wrap:wrap}.ai-suggestions button{background:transparent;border:1px solid var(--line);color:#aebbd1;padding:7px 9px;font:8px var(--mono);cursor:pointer}.ai-suggestions button:hover{border-color:var(--cyan);color:var(--cyan)}.ai-compose{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line);background:#080e1d}.ai-compose input{flex:1;min-width:0;background:#101a2e;border:1px solid #2c3a55;color:#eef5ff;padding:12px;font:11px Manrope,sans-serif;outline:none}.ai-compose input:focus{border-color:#70cbd1}.ai-compose button{border:0;background:var(--cyan);color:#07121b;padding:0 16px;font:9px var(--mono);font-weight:bold;cursor:pointer}.ai-note{padding:0 18px 12px;color:#77849d;font:8px var(--mono);line-height:1.6}
+@media(max-width:700px){.topbar{gap:10px}.top-meta{display:none}.ask-button{margin-left:auto}.ai-window{height:min(650px,calc(100vh - 24px))}}
+
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const wrap = document.querySelector("#canvasWrap");
+const loading = document.querySelector("#loading");
+const tooltip = document.querySelector("#planetTooltip");
+
+const planetData = {
+  sun: {name:"The Sun",type:"THE STAR",symbol:"☉",number:"00",diameter:"1,392,700 km",day:"~25 Earth days",year:"—",moons:"—",distance:"CENTER OF THE SYSTEM",description:"The star at the heart of our solar system. Its gravity holds the planets in orbit, and its light powers life on Earth.",color:0xffbd59,size:0.72,emissive:0xff8a22},
+  mercury: {name:"Mercury",type:"TERRESTRIAL PLANET",symbol:"☿",number:"01",diameter:"4,879 km",day:"58.6 Earth days",year:"88 Earth days",moons:"0",distance:"0.39 AU FROM THE SUN",description:"The smallest planet and the closest to the Sun. Its cratered surface experiences extreme temperature swings.",color:0x99948d,size:0.105,orbit:1.35,speed:0.95,tilt:0.04},
+  venus: {name:"Venus",type:"TERRESTRIAL PLANET",symbol:"♀",number:"02",diameter:"12,104 km",day:"243 Earth days",year:"225 Earth days",moons:"0",distance:"0.72 AU FROM THE SUN",description:"A world wrapped in thick clouds. Venus has a runaway greenhouse atmosphere and is the hottest planet in our system.",color:0xd9ad72,size:0.17,orbit:1.9,speed:0.7,tilt:0.02},
+  earth: {name:"Earth",type:"TERRESTRIAL PLANET",symbol:"⊕",number:"03",diameter:"12,742 km",day:"23 h 56 m",year:"365.25 days",moons:"1",distance:"1.00 AU FROM THE SUN",description:"Our pale blue home. Earth is the only world known to support life, with liquid water on its surface.",color:0x438fd0,size:0.185,orbit:2.55,speed:0.55,tilt:0.08},
+  mars: {name:"Mars",type:"TERRESTRIAL PLANET",symbol:"♂",number:"04",diameter:"6,779 km",day:"24 h 37 m",year:"687 Earth days",moons:"2",distance:"1.52 AU FROM THE SUN",description:"The red planet: a cold desert world with giant volcanoes, ancient river valleys, and two small moons.",color:0xc96e4f,size:0.14,orbit:3.2,speed:0.42,tilt:0.12},
+  jupiter: {name:"Jupiter",type:"GAS GIANT",symbol:"♃",number:"05",diameter:"139,820 km",day:"9 h 56 m",year:"11.86 Earth years",moons:"95 known",distance:"5.20 AU FROM THE SUN",description:"The largest planet, a gas giant with powerful storms. Its Great Red Spot is a storm larger than Earth.",color:0xc99b79,size:0.43,orbit:4.35,speed:0.23,tilt:0.05},
+  saturn: {name:"Saturn",type:"GAS GIANT",symbol:"♄",number:"06",diameter:"116,460 km",day:"10 h 33 m",year:"29.4 Earth years",moons:"146 known",distance:"9.58 AU FROM THE SUN",description:"A gas giant famed for its spectacular rings, made mostly of countless pieces of ice and rocky debris.",color:0xd8c18f,size:0.36,orbit:5.55,speed:0.16,tilt:0.16},
+  uranus: {name:"Uranus",type:"ICE GIANT",symbol:"⛢",number:"07",diameter:"50,724 km",day:"17 h 14 m",year:"84 Earth years",moons:"28 known",distance:"19.2 AU FROM THE SUN",description:"An ice giant with a blue-green atmosphere. It rotates on its side, giving it some of the most extreme seasons.",color:0x83d1d0,size:0.27,orbit:6.7,speed:0.11,tilt:1.48},
+  neptune: {name:"Neptune",type:"ICE GIANT",symbol:"♆",number:"08",diameter:"49,244 km",day:"16 h 6 m",year:"165 Earth years",moons:"16 known",distance:"30.1 AU FROM THE SUN",description:"A distant, deep-blue ice giant with supersonic winds and a dynamic atmosphere. It takes 165 years to orbit the Sun.",color:0x527ce2,size:0.26,orbit:7.85,speed:0.08,tilt:0.22}
+};
+
+let scene, camera, renderer, controls, sun, starField;
+const planetMeshes = {};
+const orbitLines = [];
+const labelSprites = [];
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let selected = "sun";
+let running = true;
+let speedMultiplier = 1;
+let showOrbits = true;
+let showLabels = true;
+let elapsed = 0;
+let lastFrame = 0;
+
+function makePlanetTexture(base, seed) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512; canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = `#${base.toString(16).padStart(6,"0")}`; ctx.fillRect(0,0,512,256);
+  let s = seed;
+  const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  for (let i=0;i<1700;i++) {
+    const x=rand()*512,y=rand()*256,w=rand()*55+3,h=rand()*12+1;
+    ctx.fillStyle = rand()>.5 ? "rgba(255,255,255,.10)" : "rgba(8,12,22,.13)";
+    ctx.beginPath();ctx.ellipse(x,y,w,h,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+  }
+  if (seed===6) {
+    for(let y=35;y<250;y+=24){ctx.fillStyle=`rgba(117,82,53,${.12+rand()*.15})`;ctx.fillRect(0,y,512,rand()*9+3);}
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function addStars() {
+  const count=2400, positions=new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    const radius=THREE.MathUtils.randFloat(13,38), theta=Math.random()*Math.PI*2, phi=Math.acos(THREE.MathUtils.randFloatSpread(2));
+    positions[i*3]=radius*Math.sin(phi)*Math.cos(theta);
+    positions[i*3+1]=radius*Math.cos(phi);
+    positions[i*3+2]=radius*Math.sin(phi)*Math.sin(theta);
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+  const material=new THREE.PointsMaterial({color:0xc6d8ff,size:.035,transparent:true,opacity:.85,sizeAttenuation:true});
+  starField=new THREE.Points(geometry,material);scene.add(starField);
+}
+
+function makePlanetLabel(name) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256; canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  ctx.font = "500 26px Arial";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(220,232,255,.92)";
+  ctx.fillText(name.toUpperCase(), 128, 40);
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(1.15, .29, 1);
+  return sprite;
+}
+
+function makeOrbit(radius) {
+  const points=[];
+  for(let i=0;i<=256;i++){const a=i/256*Math.PI*2;points.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));}
+  const geometry=new THREE.BufferGeometry().setFromPoints(points);
+  const line=new THREE.LineLoop(geometry,new THREE.LineBasicMaterial({color:0x64718e,transparent:true,opacity:.27}));
+  scene.add(line);orbitLines.push(line);
+}
+
+function createSystem() {
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x050814);
+  camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(0,8,13);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(wrap.clientWidth,wrap.clientHeight);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  renderer.domElement.setAttribute("aria-label","Interactive 3D solar system. Drag to rotate, scroll to zoom, click a planet to select it.");
+  wrap.prepend(renderer.domElement);
+  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=3.2;controls.maxDistance=24;controls.maxPolarAngle=Math.PI*.48;controls.target.set(0,0,0);
+  scene.add(new THREE.AmbientLight(0x7183b5,.55));
+  const sunLight=new THREE.PointLight(0xffd39a,180,0,1.25);scene.add(sunLight);
+  addStars();
+
+  const sunGeo=new THREE.SphereGeometry(.72,64,48);
+  const sunMat=new THREE.MeshBasicMaterial({color:0xffc46a});
+  sun=new THREE.Mesh(sunGeo,sunMat);scene.add(sun);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTexture(),color:0xffa83e,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.75}));
+  glow.scale.set(3.4,3.4,1);sun.add(glow);
+  const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(.78,48,32),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,opacity:.12,side:THREE.BackSide}));sun.add(sunHalo);
+
+  Object.entries(planetData).forEach(([key,data])=>{
+    if(key==="sun")return;
+    makeOrbit(data.orbit);
+    const geometry=new THREE.SphereGeometry(data.size,48,32);
+    const texture=makePlanetTexture(data.color,Number(data.number)+1);
+    const material=new THREE.MeshStandardMaterial({map:texture,roughness:.88,metalness:.02});
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.userData.planetKey=key;mesh.rotation.z=data.tilt;
+    const pivot=new THREE.Group();pivot.add(mesh);scene.add(pivot);
+    mesh.userData.pivot=pivot;mesh.userData.orbitRadius=data.orbit;
+    const angle=Math.random()*Math.PI*2;pivot.rotation.y=angle;
+    mesh.position.x=data.orbit;
+    mesh.userData.phase=angle;
+    const label = makePlanetLabel(data.name);
+    label.position.set(0, data.size + .28, 0);
+    mesh.add(label); labelSprites.push(label);
+    if(key==="saturn"){
+      const ringGeo=new THREE.RingGeometry(data.size*1.35,data.size*2.25,96);
+      const ringMat=new THREE.MeshStandardMaterial({color:0xcdbb91,side:THREE.DoubleSide,transparent:true,opacity:.82,roughness:.9});
+      const rings=new THREE.Mesh(ringGeo,ringMat);rings.rotation.x=Math.PI/2.35;mesh.add(rings);
+    }
+    if(key==="uranus"){
+      const ringGeo=new THREE.RingGeometry(data.size*1.35,data.size*1.75,64);
+      const rings=new THREE.MeshBasicMaterial({color:0x9bcfce,side:THREE.DoubleSide,transparent:true,opacity:.32});
+      const ring=new THREE.Mesh(ringGeo,rings);ring.rotation.x=Math.PI/2.05;mesh.add(ring);
+    }
+    planetMeshes[key]=mesh;
+  });
+}
+
+function makeGlowTexture(){
+  const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+  const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"rgba(255,236,180,1)");g.addColorStop(.18,"rgba(255,174,72,.5)");g.addColorStop(1,"rgba(255,130,20,0)");
+  x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);
+}
+
+function updateInfo(key){
+  selected=key;const d=planetData[key];
+  document.querySelector("#planetNumber").textContent=d.number;
+  document.querySelector("#planetType").textContent=d.type;
+  document.querySelector("#planetName").textContent=d.name;
+  document.querySelector("#planetSymbol").textContent=d.symbol;
+  document.querySelector("#planetDescription").textContent=d.description;
+  document.querySelector("#planetDiameter").textContent=d.diameter;
+  document.querySelector("#planetDay").textContent=d.day;
+  document.querySelector("#planetYear").textContent=d.year;
+  document.querySelector("#planetMoons").textContent=d.moons;
+  document.querySelector("#planetDistance").textContent=d.distance;
+  document.querySelector("#viewMode").textContent=key==="sun"?"SOLAR SYSTEM":`${d.name.toUpperCase()} SELECTED`;
+  document.querySelectorAll(".planet-choice").forEach(b=>b.classList.toggle("selected",b.dataset.planet===key));
+}
+
+function focusPlanet(key){
+  updateInfo(key);
+  if(key==="sun"){
+    controls.target.set(0,0,0);camera.position.set(0,8,13);controls.update();return;
+  }
+  const mesh=planetMeshes[key], world=new THREE.Vector3();mesh.getWorldPosition(world);
+  controls.target.copy(world);
+  const distance=Math.max(1.6,planetData[key].size*8);
+  const direction=new THREE.Vector3(1,.65,1).normalize();
+  camera.position.copy(world).add(direction.multiplyScalar(distance));
+  controls.update();
+}
+
+function onCanvasClick(event){
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects([sun,...Object.values(planetMeshes)],false);
+  if(hits.length)focusPlanet(hits[0].object===sun?"sun":hits[0].object.userData.planetKey);
+}
+
+function bindUI(){
+  document.querySelector("#playButton").addEventListener("click",()=>{
+    running=!running;
+    document.querySelector("#playIcon").textContent=running?"Ⅱ":"▶";
+    document.querySelector("#playState").textContent=running?"SIMULATION RUNNING":"SIMULATION PAUSED";
+    document.querySelector("#playButton").setAttribute("aria-label",running?"Pause simulation":"Resume simulation");
+  });
+  document.querySelector("#speedRange").addEventListener("input",e=>{
+    speedMultiplier=Number(e.target.value);
+    document.querySelector("#speedValue").textContent=`${speedMultiplier.toFixed(1)}×`;
+  });
+  document.querySelector("#orbitsButton").addEventListener("click",e=>{
+    showOrbits=!showOrbits;orbitLines.forEach(line=>line.visible=showOrbits);
+    e.currentTarget.classList.toggle("active",showOrbits);e.currentTarget.setAttribute("aria-pressed",String(showOrbits));
+  });
+  document.querySelector("#labelsButton").addEventListener("click",e=>{
+    showLabels=!showLabels;labelSprites.forEach(label=>label.visible=showLabels);
+    e.currentTarget.classList.toggle("active",showLabels);e.currentTarget.setAttribute("aria-pressed",String(showLabels));
+  });
+  document.querySelector("#resetButton").addEventListener("click",()=>focusPlanet("sun"));
+  document.querySelectorAll(".planet-choice").forEach(button=>button.addEventListener("click",()=>focusPlanet(button.dataset.planet)));
+  renderer.domElement.addEventListener("click",onCanvasClick);
+  renderer.domElement.addEventListener("pointermove",e=>{
+    const rect=renderer.domElement.getBoundingClientRect();
+    tooltip.style.left=`${e.clientX-rect.left+12}px`;tooltip.style.top=`${e.clientY-rect.top+12}px`;
+    tooltip.hidden=false;tooltip.textContent="CLICK TO EXPLORE";
+  });
+  renderer.domElement.addEventListener("pointerleave",()=>tooltip.hidden=true);
+  const modal=document.querySelector("#helpModal");
+  document.querySelector("#helpButton").addEventListener("click",()=>modal.hidden=false);
+  document.querySelector("#closeHelp").addEventListener("click",()=>modal.hidden=true);
+  modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});
+  window.addEventListener("keydown",e=>{if(e.key==="Escape")modal.hidden=true;});
+}
+
+function animate(now=0){
+  requestAnimationFrame(animate);
+  const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;
+  if(running){elapsed+=delta*speedMultiplier;
+    Object.entries(planetMeshes).forEach(([key,mesh])=>{
+      const d=planetData[key],pivot=mesh.userData.pivot;
+      pivot.rotation.y=mesh.userData.phase+elapsed*d.speed*.18;
+      mesh.rotation.y+=delta*.12;
+    });
+    sun.rotation.y+=delta*.035;
+  }
+  controls.update();renderer.render(scene,camera);
+}
+
+function resize(){
+  const w=wrap.clientWidth,h=wrap.clientHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
+}
+try{
+  createSystem();bindUI();updateInfo("sun");
+  const observer=new ResizeObserver(resize);observer.observe(wrap);
+  window.addEventListener("beforeunload",()=>{observer.disconnect();renderer.dispose();});
+  requestAnimationFrame(()=>{loading.classList.add("hidden");setTimeout(()=>loading.remove(),600);});
+  animate();
+}catch(error){
+  console.error("Solar system could not initialize:",error);
+  loading.innerHTML="The 3D scene could not load. Run this project with Live Server and check your internet connection.";
+}
+
+  </script>
+</head>
+<body>
+  <div class="backdrop-grid" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="HeliosAtlas home"><span class="brand-mark">✳</span> HeliosAtlas<span class="brand-dot">.</span></a>
+    <div class="top-meta"><span class="live-dot"></span> REAL-TIME SIMULATION <span class="meta-divider">/</span> SOL SYSTEM 01</div>
+    <button class="ask-button" id="askButton">✧ ASK A QUESTION</button>
+    <button class="icon-button" id="helpButton" aria-label="Show controls" title="Controls">?</button>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">A POCKET-SIZED COSMOS <span>—</span> 001</div>
+      <h1>Our place in<br><em>the universe.</em></h1>
+      <p>Explore the Sun and eight planets in a living 3D model. Select a world, change the pace, and find your own orbit.</p>
+    </section>
+
+    <section class="universe-shell" aria-label="Interactive 3D solar system">
+      <div class="canvas-wrap" id="canvasWrap">
+        <div id="loading" class="loading"><span class="loader"></span> Preparing the cosmos…</div>
+        <div class="canvas-vignette" aria-hidden="true"></div>
+        <div class="view-tag"><span class="live-dot"></span> LIVE VIEW <span id="viewMode">SOLAR SYSTEM</span></div>
+        <div class="scale-note">DISTANCES & SIZES ARE VISUALLY COMPRESSED</div>
+        <div id="planetTooltip" class="planet-tooltip" hidden></div>
+        <div class="canvas-hint">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> CLICK A PLANET</div>
+      </div>
+
+      <aside class="info-panel" id="infoPanel">
+        <div class="panel-topline"><span>FIELD NOTES / <span id="planetNumber">00</span></span><span class="status-chip">EXPLORING</span></div>
+        <div class="planet-heading">
+          <div class="planet-symbol" id="planetSymbol">☉</div>
+          <div><div class="planet-kicker" id="planetType">THE STAR</div><h2 id="planetName">The Sun</h2></div>
+        </div>
+        <p class="planet-description" id="planetDescription">The star at the heart of our solar system. Its gravity holds the planets in orbit, and its light powers life on Earth.</p>
+        <div class="fact-grid">
+          <div class="fact"><span>DIAMETER</span><strong id="planetDiameter">1,392,700 km</strong></div>
+          <div class="fact"><span>DAY LENGTH</span><strong id="planetDay">~25 Earth days</strong></div>
+          <div class="fact"><span>YEAR LENGTH</span><strong id="planetYear">—</strong></div>
+          <div class="fact"><span>MOONS</span><strong id="planetMoons">—</strong></div>
+        </div>
+        <div class="panel-footer"><span id="planetDistance">CENTER OF THE SYSTEM</span><span>NASA DATA / APPROX.</span></div>
+      </aside>
+    </section>
+
+    <section class="control-dock">
+      <div class="transport">
+        <button id="playButton" class="play-button" aria-label="Pause simulation"><span id="playIcon">Ⅱ</span></button>
+        <div class="transport-copy"><strong id="playState">SIMULATION RUNNING</strong><span>TIME CONTROL</span></div>
+        <div class="speed-control"><label for="speedRange">ORBIT SPEED <strong id="speedValue">1.0×</strong></label><input id="speedRange" type="range" min="0" max="4" step="0.1" value="1"></div>
+      </div>
+      <div class="dock-actions">
+        <button id="orbitsButton" class="text-button active" aria-pressed="true"><span class="toggle-dot"></span> ORBIT PATHS</button>
+        <button id="labelsButton" class="text-button active" aria-pressed="true"><span class="toggle-dot"></span> LABELS</button>
+        <button id="resetButton" class="text-button">↺ RESET VIEW</button>
+      </div>
+    </section>
+
+    <section class="planet-strip">
+      <div class="strip-heading"><span>CHOOSE YOUR DESTINATION</span><span>01 — 09 / INCLUDING THE SUN</span></div>
+      <div class="planet-list" id="planetList">
+        <button class="planet-choice selected" data-planet="sun"><span class="choice-dot sun-dot"></span><span>Sun</span></button>
+        <button class="planet-choice" data-planet="mercury"><span class="choice-dot mercury-dot"></span><span>Mercury</span></button>
+        <button class="planet-choice" data-planet="venus"><span class="choice-dot venus-dot"></span><span>Venus</span></button>
+        <button class="planet-choice" data-planet="earth"><span class="choice-dot earth-dot"></span><span>Earth</span></button>
+        <button class="planet-choice" data-planet="mars"><span class="choice-dot mars-dot"></span><span>Mars</span></button>
+        <button class="planet-choice" data-planet="jupiter"><span class="choice-dot jupiter-dot"></span><span>Jupiter</span></button>
+        <button class="planet-choice" data-planet="saturn"><span class="choice-dot saturn-dot"></span><span>Saturn</span></button>
+        <button class="planet-choice" data-planet="uranus"><span class="choice-dot uranus-dot"></span><span>Uranus</span></button>
+        <button class="planet-choice" data-planet="neptune"><span class="choice-dot neptune-dot"></span><span>Neptune</span></button>
+      </div>
+    </section>
+
+    <footer class="footer"><span>BUILT FOR THE CURIOUS</span><span>ONE STAR · EIGHT PLANETS · INFINITE QUESTIONS</span><span>© HeliosAtlas / 2026</span></footer>
+  </main>
+
+
+  <div class="ai-backdrop" id="aiModal" hidden>
+    <section class="ai-window" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+      <header class="ai-head"><div class="ai-brand"><div class="ai-orb">✧</div><div><strong id="aiTitle">SOLAR GUIDE</strong><small>YOUR SOLAR SYSTEM EXPLORER</small></div></div><button class="ai-close" id="aiClose" aria-label="Close assistant">×</button></header>
+      <div class="ai-messages" id="aiMessages" aria-live="polite"><div class="ai-msg bot">Hello, space explorer! Ask me about the Sun, planets, moons, orbits, and other Solar System mysteries. What would you like to discover?</div></div>
+      <div class="ai-suggestions"><button type="button">Why is Jupiter so big?</button><button type="button">Could humans live on Mars?</button><button type="button">Which planet has the most moons?</button></div>
+      <div class="ai-compose"><input id="aiInput" type="text" placeholder="Ask anything about our Solar System…" autocomplete="off" maxlength="500"><button id="aiSend" type="button">SEND ↗</button></div>
+      <div class="ai-note">EDUCATIONAL SOLAR SYSTEM GUIDE · Answers use the knowledge built into this page.</div>
+    </section>
+  </div>
+  <script>
+  (() => {
+    const modal=document.getElementById('aiModal'), openBtn=document.getElementById('askButton'), closeBtn=document.getElementById('aiClose'), input=document.getElementById('aiInput'), send=document.getElementById('aiSend'), messages=document.getElementById('aiMessages');
+    const facts=[
+      [/\b(sun|star|solar system)\b/,"The Sun is a star at the centre of our Solar System. Its gravity keeps the planets, dwarf planets, asteroids and comets in orbit. It contains about 99.86% of the Solar System’s mass and provides the light and heat that make life on Earth possible."],
+      [/\b(mercury)\b/,"Mercury is the smallest planet and the closest to the Sun. It has a heavily cratered surface, almost no atmosphere, and huge temperature swings. One orbit takes 88 Earth days."],
+      [/\b(venus)\b/,"Venus is the hottest planet, even though Mercury is closer to the Sun. Its thick carbon-dioxide atmosphere traps heat through an extreme greenhouse effect. Its clouds contain droplets of sulfuric acid."],
+      [/\b(earth|life|habitable)\b/,"Earth is the only world currently known to support life. It has liquid water on the surface, a protective atmosphere, and a magnetic field. It takes about 365.25 days to orbit the Sun."],
+      [/\b(mars|red planet)\b/,"Mars is a cold, rocky desert world. It has the enormous volcano Olympus Mons, ancient river channels, and two small moons called Phobos and Deimos. Robotic spacecraft are studying whether microbial life may once have existed there."],
+      [/\b(jupiter|great red spot)\b/,"Jupiter is the largest planet. It is a gas giant made mostly of hydrogen and helium. Its Great Red Spot is a giant storm, and its four largest moons—Io, Europa, Ganymede and Callisto—are fascinating worlds in their own right."],
+      [/\b(saturn|ring)\b/,"Saturn is a gas giant best known for its bright rings, which are made mostly of countless pieces of water ice with some rocky material. The rings are very wide but remarkably thin. Saturn has many known moons, including Titan and ocean-world Enceladus."],
+      [/\b(uranus)\b/,"Uranus is an ice giant with a blue-green colour caused by methane in its atmosphere. It rotates almost on its side, so its seasons are unusually extreme. One orbit around the Sun takes 84 Earth years."],
+      [/\b(neptune)\b/,"Neptune is the most distant of the eight planets. It is a cold ice giant with very fast winds and a deep-blue appearance. It takes about 165 Earth years to complete one orbit."],
+      [/\b(pluto|dwarf planet)\b/,"Pluto is a dwarf planet in the Kuiper Belt beyond Neptune. It is not one of the eight major planets because it has not cleared its orbital neighbourhood of other objects. NASA’s New Horizons spacecraft flew past Pluto in 2015."],
+      [/\b(moon|moons|lunar)\b/,"A moon is a natural object that orbits a planet or dwarf planet. Earth has one Moon; Mars has two tiny moons; and the giant planets have many. Some icy moons, such as Europa and Enceladus, may have oceans beneath their surfaces."],
+      [/\b(live|human|people|colon|life on)\b/,"Earth is the only place where humans can currently live without life-support systems. Mars is a major exploration target, but it is cold, has a thin carbon-dioxide atmosphere, high radiation exposure, and no readily available breathable air. Living there would require protected habitats and reliable supplies."],
+      [/\b(biggest|largest)\b/,"Jupiter is the largest planet in our Solar System. Its diameter is about 139,820 km—more than 11 times Earth's diameter."],
+      [/\b(smallest)\b/,"Mercury is the smallest of the eight planets. Its diameter is about 4,879 km."],
+      [/\b(hot|hottest|temperature)\b/,"Venus is the hottest planet, with an average surface temperature around 465°C. Its dense carbon-dioxide atmosphere creates an intense greenhouse effect."],
+      [/\b(order|sequence|far from|closest|distance)\b/,"The planets in order from the Sun are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. A memory trick is: My Very Educated Mother Just Served Us Noodles."],
+      [/\b(orbit|year|revolve)\b/,"An orbit is the curved path an object follows around another object because of gravity. A planet’s year is the time it takes to complete one orbit around the Sun. The farther a planet is from the Sun, the longer its orbital period generally is."],
+      [/\b(day|rotation|spin)\b/,"A planet's day is related to how long it takes to rotate once on its axis. Earth takes about 24 hours. Venus rotates very slowly and in the opposite direction to most planets, while Jupiter completes a rotation in roughly 10 hours."],
+      [/\b(light|travel time|how long.*sun)\b/,"Sunlight takes about 8 minutes and 20 seconds to reach Earth. That means we see the Sun as it was a little over eight minutes ago."],
+      [/\b(asteroid|comet|kuiper|belt)\b/,"Asteroids are mostly rocky or metallic objects, with many found in the main asteroid belt between Mars and Jupiter. Comets contain ice, dust and rock; when they approach the Sun, heating can create a glowing coma and tail. The Kuiper Belt beyond Neptune contains many icy bodies, including Pluto."],
+      [/\b(gravity)\b/,"Gravity is the attraction between objects with mass. The Sun's enormous mass dominates the Solar System and keeps planets in orbit. A planet's gravity also helps it hold an atmosphere and moons."],
+      [/\b(how many planets|number of planets)\b/,"Our Solar System has eight officially recognised planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. Pluto is classified as a dwarf planet."],
+      [/\b(black hole)\b/,"There is no black hole at the centre of our Solar System. The Sun is an ordinary star, and its gravity governs the planets' orbits. The supermassive black hole at the centre of the Milky Way is thousands of light-years away."],
+      [/\b(hello|hi|hey)\b/,"Hello! I'm your Solar Guide. You can ask me about any planet, the Sun, moons, gravity, or space exploration. What are you curious about?"]
+    ];
+    function answer(q){const text=q.toLowerCase();for(const [pattern,response] of facts){if(pattern.test(text))return response;}return "That's a great space question! I can explain the Sun, all eight planets, moons, dwarf planets, gravity, orbits, asteroids and comets. Try asking something like ‘Why is Venus hotter than Mercury?’ or ‘How long is a year on Neptune?’ This page uses a built-in educational knowledge guide, so it may not know every specialised or newly discovered fact.";}
+    function addMessage(text,who){const node=document.createElement('div');node.className='ai-msg '+who;node.textContent=text;messages.appendChild(node);messages.scrollTop=messages.scrollHeight;}
+    function ask(){const q=input.value.trim();if(!q)return;addMessage(q,'user');input.value='';send.disabled=true;send.textContent='…';setTimeout(()=>{addMessage(answer(q),'bot');send.disabled=false;send.textContent='SEND ↗';input.focus();},280);}
+    function open(){modal.hidden=false;input.focus();}function close(){modal.hidden=true;openBtn.focus();}
+    openBtn.addEventListener('click',open);closeBtn.addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});send.addEventListener('click',ask);input.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});document.querySelectorAll('.ai-suggestions button').forEach(b=>b.addEventListener('click',()=>{input.value=b.textContent;ask();}));
+  })();
+  </script>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="modal-close" id="closeHelp" aria-label="Close">×</button>
+      <div class="eyebrow">FLIGHT MANUAL / 001</div>
+      <h2 id="helpTitle">Find your way<br><em>around the stars.</em></h2>
+      <ul>
+        <li><span>01</span><div><strong>Rotate the view</strong><p>Click and drag anywhere in the scene.</p></div></li>
+        <li><span>02</span><div><strong>Zoom in and out</strong><p>Use your mouse wheel or trackpad.</p></div></li>
+        <li><span>03</span><div><strong>Visit a planet</strong><p>Click a planet in the scene or choose it from the destination bar.</p></div></li>
+        <li><span>04</span><div><strong>Change time</strong><p>Pause the simulation or adjust the orbital speed slider.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
